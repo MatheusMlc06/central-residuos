@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central de Resíduos · Demo</title>
+<style>
+:root{--bg:#0f1419;--panel:#171e26;--line:#26313d;--fg:#e6edf3;--muted:#8b98a5;--accent:#10b981;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--blue:#3b82f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0}header small{color:var(--muted)}
+main{padding:20px;display:grid;gap:18px;max-width:1350px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:14px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+button,select,input,textarea{font:inherit;color:var(--fg);background:#0b1016;border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{background:var(--accent);border-color:var(--accent);color:#052e16;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+button.sm{padding:4px 9px;font-size:12px}button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.form label{display:grid;gap:4px;font-size:12px;color:var(--muted);text-transform:uppercase}
+.form .full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--muted);text-transform:uppercase}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.steps{display:flex;gap:3px}
+.steps i{width:22px;height:8px;border-radius:2px;background:#0b1016;border:1px solid var(--line)}
+.steps i.on{background:var(--accent);border-color:var(--accent)}.steps i.no{background:var(--bad);border-color:var(--bad)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.b-and{background:#422006;color:#fcd34d}.b-ok{background:#14532d;color:#86efac}.b-rej{background:#450a0a;color:#fca5a5}
+.muted{color:var(--muted)}
+dialog{background:#fff;color:#111;border:0;border-radius:8px;max-width:760px;width:95%;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.ficha{padding:24px;font-family:Arial,sans-serif}
+.ficha h3{margin:0 0 4px}.ficha table{margin:12px 0}.ficha th,.ficha td{border:1px solid #bbb;color:#111;white-space:normal}
+.ficha th{background:#eee;width:30%}
+.ass{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.ass div{border-top:1px solid #333;padding-top:4px;font-size:11px;text-align:center;min-height:54px}
+.ass b{display:block;font-size:12px;color:#065f46}
+.dbar{display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;background:#f3f4f6}
+.dbar button{color:#fff;background:#111;border-color:#111}
+@media print{body>*:not(dialog){display:none}dialog{position:static;max-width:none;width:100%}.dbar{display:none}}
+.toast{position:fixed;right:16px;bottom:16px;background:var(--ok);color:#052e16;padding:10px 14px;border-radius:6px;font-weight:600;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Central de Resíduos</h1><small>Fichas de descarte de refugo e ativos com fluxo de assinaturas · dados fictícios</small></div>
+  <div class="row"><span class="muted">Assinando como:</span><select id="perfil"></select></div>
+</header>
+<main>
+  <section class="kpis">
+    <div class="kpi"><span>Fichas abertas</span><b id="k1">0</b></div>
+    <div class="kpi"><span>Aguardando você</span><b id="k2" style="color:var(--warn)">0</b></div>
+    <div class="kpi"><span>Concluídas no mês</span><b id="k3">0</b></div>
+    <div class="kpi"><span>Peso descartado (kg)</span><b id="k4">0</b></div>
+  </section>
+  <section class="card">
+    <h2>Nova ficha de descarte</h2>
+    <form class="form" id="fNova">
+      <label>Tipo<select name="tipo"><option>Refugo de produção</option><option>Ativo / patrimônio</option><option>Embalagem</option><option>Sucata metálica</option></select></label>
+      <label>Setor de origem<select name="setor"><option>Armação</option><option>Pintura</option><option>Montagem</option><option>Logística</option><option>Manutenção</option></select></label>
+      <label>Código / patrimônio<input name="cod" placeholder="Ex.: PN-48213 ou PAT-0091" required></label>
+      <label>Quantidade<input name="qtd" type="number" min="1" value="1" required></label>
+      <label>Peso total (kg)<input name="peso" type="number" min="0" step="0.1" required></label>
+      <label>Destino<select name="destino"><option>Reciclagem</option><option>Coprocessamento</option><option>Aterro industrial</option><option>Venda de sucata</option></select></label>
+      <label class="full">Descrição / motivo<textarea name="desc" rows="2" required placeholder="Ex.: para-choques com defeito de injeção, sem possibilidade de reparo"></textarea></label>
+      <div class="full"><button type="submit">Abrir ficha</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Fichas</h2>
+      <div class="row"><select id="fSt"><option value="">Todas</option><option value="and">Em andamento</option><option value="ok">Concluídas</option><option value="rej">Rejeitadas</option></select><input id="fQ" placeholder="Buscar..."></div></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Ficha</th><th>Data</th><th>Tipo</th><th>Setor</th><th>Código</th><th>Qtd</th><th>Peso (kg)</th><th>Destino</th><th>Assinaturas</th><th>Status</th><th>Ações</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </section>
+</main>
+<dialog id="dlg"><div class="ficha" id="fichaBody"></div><div class="dbar"><button id="btnImp">Imprimir / PDF</button><button id="btnFecha">Fechar</button></div></dialog>
+<div class="toast" id="toast"></div>
+<script>
+var ETAPAS=[{k:'sol',n:'Solicitante',p:'Marcos Lima'},{k:'sup',n:'Supervisor do setor',p:'Renata Alves'},{k:'amb',n:'Meio Ambiente',p:'Diego Souza'},{k:'pat',n:'Patrimônio / Financeiro',p:'Fernanda Rocha'}];
+var KEY='residuos_demo_v1';
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fdt(d){return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function toast(t){var el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){el.style.display='none'},2000)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s)return s}catch(e){}
+  var s={n:240,fichas:[]},ag=Date.now();
+  [['Refugo de produção','Montagem','PN-48213',12,86.4,'Reciclagem','Para-choques com defeito de injeção',4],
+   ['Ativo / patrimônio','Manutenção','PAT-0091',1,140,'Venda de sucata','Compressor obsoleto fora de uso',2],
+   ['Sucata metálica','Armação','PN-10022',300,920,'Venda de sucata','Retalhos de chapa da prensa',1],
+   ['Embalagem','Logística','EMB-PAL',40,480,'Coprocessamento','Paletes de madeira danificados',3]].forEach(function(e,i){
+    s.n++;var ass={};for(var j=0;j<e[7];j++)ass[ETAPAS[j].k]={p:ETAPAS[j].p,dt:new Date(ag-(5-j)*36e5).toISOString()};
+    s.fichas.push({id:s.n,dt:new Date(ag-i*864e5).toISOString(),tipo:e[0],setor:e[1],cod:e[2],qtd:e[3],peso:e[4],destino:e[5],desc:e[6],ass:ass,rej:null})});
+  return s}
+var st=load();
+ETAPAS.forEach(function(e,i){$('perfil').insertAdjacentHTML('beforeend','<option value="'+i+'">'+e.p+' · '+e.n+'</option>')});
+$('perfil').value='1';
+function etapaAtual(f){if(f.rej)return -1;for(var i=0;i<ETAPAS.length;i++)if(!f.ass[ETAPAS[i].k])return i;return 99}
+function status(f){var e=etapaAtual(f);return e===-1?'rej':e===99?'ok':'and'}
+var NS={and:'Em andamento',ok:'Concluída',rej:'Rejeitada'};
+function render(){var me=+$('perfil').value,fs=$('fSt').value,q=$('fQ').value.trim().toLowerCase();
+  var mes=new Date().toISOString().slice(0,7);
+  $('k1').textContent=st.fichas.filter(function(f){return status(f)==='and'}).length;
+  $('k2').textContent=st.fichas.filter(function(f){return etapaAtual(f)===me}).length;
+  $('k3').textContent=st.fichas.filter(function(f){return status(f)==='ok'&&f.dt.slice(0,7)===mes}).length;
+  $('k4').textContent=st.fichas.filter(function(f){return status(f)==='ok'}).reduce(function(a,f){return a+ +f.peso},0).toLocaleString('pt-BR');
+  var l=st.fichas.filter(function(f){return(!fs||status(f)===fs)&&(!q||(f.id+' '+f.tipo+' '+f.setor+' '+f.cod+' '+f.desc).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return b.id-a.id});
+  $('tb').innerHTML=l.map(function(f){var e=etapaAtual(f),s=status(f);
+    var steps='<span class="steps">'+ETAPAS.map(function(x,i){return '<i class="'+(f.ass[x.k]?'on':(f.rej&&f.rej.etapa===i?'no':''))+'" title="'+x.n+'"></i>'}).join('')+'</span>';
+    var ac='<button class="ghost sm" data-ver="'+f.id+'">Ver ficha</button>';
+    if(e===me)ac+=' <button class="sm" data-ass="'+f.id+'">Assinar</button> <button class="sm bad" data-rej="'+f.id+'">Rejeitar</button>';
+    return '<tr><td><b>#'+f.id+'</b></td><td>'+fdt(f.dt).slice(0,10)+'</td><td>'+esc(f.tipo)+'</td><td>'+esc(f.setor)+'</td><td>'+esc(f.cod)+'</td><td class="n">'+f.qtd+'</td><td class="n">'+(+f.peso).toLocaleString('pt-BR')+'</td><td>'+esc(f.destino)+'</td><td>'+steps+'</td><td><span class="badge b-'+s+'">'+NS[s]+(s==='and'?' · '+ETAPAS[e].n:'')+'</span></td><td>'+ac+'</td></tr>'}).join('')||'<tr><td colspan="11" class="muted">Nenhuma ficha.</td></tr>'}
+function ficha(f){var s=status(f);
+  $('fichaBody').innerHTML='<h3>FICHA DE DESCARTE Nº '+f.id+'</h3><div style="font-size:12px;color:#555">Aberta em '+fdt(f.dt)+' · Status: '+NS[s]+'</div>'+
+  '<table><tr><th>Tipo</th><td>'+esc(f.tipo)+'</td></tr><tr><th>Setor de origem</th><td>'+esc(f.setor)+'</td></tr><tr><th>Código / patrimônio</th><td>'+esc(f.cod)+'</td></tr><tr><th>Quantidade</th><td>'+f.qtd+'</td></tr><tr><th>Peso total</th><td>'+(+f.peso).toLocaleString('pt-BR')+' kg</td></tr><tr><th>Destino</th><td>'+esc(f.destino)+'</td></tr><tr><th>Descrição / motivo</th><td>'+esc(f.desc)+'</td></tr>'+(f.rej?'<tr><th>Rejeição</th><td style="color:#b91c1c">'+esc(f.rej.p)+' em '+fdt(f.rej.dt)+': '+esc(f.rej.motivo)+'</td></tr>':'')+'</table>'+
+  '<div class="ass">'+ETAPAS.map(function(e){var a=f.ass[e.k];return '<div>'+(a?'<b>✔ '+esc(a.p)+'</b>'+fdt(a.dt)+'<br>':'<br><br>')+e.n+'</div>'}).join('')+'</div>';
+  $('dlg').showModal()}
+$('fNova').onsubmit=function(e){e.preventDefault();var d=new FormData(this);st.n++;
+  var f={id:st.n,dt:new Date().toISOString(),tipo:d.get('tipo'),setor:d.get('setor'),cod:d.get('cod').trim(),qtd:+d.get('qtd'),peso:+d.get('peso'),destino:d.get('destino'),desc:d.get('desc').trim(),ass:{},rej:null};
+  f.ass.sol={p:ETAPAS[0].p,dt:f.dt};st.fichas.push(f);save();this.reset();render();toast('Ficha #'+f.id+' aberta e assinada pelo solicitante')};
+document.addEventListener('click',function(e){var t=e.target,me=+$('perfil').value;
+  if(t.dataset.ver){ficha(st.fichas.find(function(f){return f.id==t.dataset.ver}));return}
+  if(t.dataset.ass){var f=st.fichas.find(function(x){return x.id==t.dataset.ass});f.ass[ETAPAS[me].k]={p:ETAPAS[me].p,dt:new Date().toISOString()};save();render();toast('Ficha #'+f.id+' assinada');return}
+  if(t.dataset.rej){var g=st.fichas.find(function(x){return x.id==t.dataset.rej});var m=prompt('Motivo da rejeição:');if(!m)return;g.rej={etapa:me,p:ETAPAS[me].p,dt:new Date().toISOString(),motivo:m};save();render();toast('Ficha #'+g.id+' rejeitada')}});
+$('btnFecha').onclick=function(){$('dlg').close()};$('btnImp').onclick=function(){window.print()};
+$('perfil').onchange=render;$('fSt').onchange=render;$('fQ').oninput=render;
+render();
+</script>
+</body>
+</html>
